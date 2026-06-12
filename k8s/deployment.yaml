@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentic-pipeline
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: agentic-pipeline
+  template:
+    metadata:
+      labels:
+        app: agentic-pipeline
+    spec:
+      containers:
+        - name: api
+          image: agentic-pipeline:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openai-secret
+                  key: api-key
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentic-pipeline
+spec:
+  selector:
+    app: agentic-pipeline
+  ports:
+    - port: 80
+      targetPort: 8000
